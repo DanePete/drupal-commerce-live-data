@@ -116,6 +116,14 @@ final class CheckoutGuardTest extends LiveDataKernelTestBase {
     $this->assertCount(1, $messages);
     $this->assertEquals(new Price('85.00', 'USD'), $this->reloadOrder($cart)->getItems()[0]->getUnitPrice());
 
+    // The customer has seen the new price and goes on: asked again, the
+    // provider gives the same price, which the database returned written
+    // differently (85.000000), so nothing stops them.
+    $this->newRequest();
+    CallRecorder::reset();
+    $this->assertSame([], $this->container->get('commerce_live_data.checkout_guard')->validate($this->reloadOrder($cart)));
+    $this->assertCount(1, CallRecorder::calls('price'), 'The price was asked again.');
+
     // The boundaries, for zero and for a window.
     $now = 1_800_000_000;
     $this->assertTrue($provider->isPlacementCheckDue($now, $now));

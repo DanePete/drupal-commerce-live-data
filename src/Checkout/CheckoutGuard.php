@@ -8,6 +8,7 @@ use Drupal\commerce_live_data\EventSubscriber\OrderPlacementSubscriber;
 use Drupal\commerce_live_data\LivePriceManager;
 use Drupal\commerce_live_data\ProviderRepository;
 use Drupal\commerce_order\Entity\OrderInterface;
+use Drupal\commerce_price\Calculator;
 use Drupal\commerce_product\Entity\ProductVariationInterface;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Form\FormStateInterface;
@@ -132,7 +133,9 @@ final class CheckoutGuard {
     $prices = [];
     foreach ($order->getItems() as $order_item) {
       $price = $order_item->getUnitPrice();
-      $prices[$order_item->id() ?? spl_object_id($order_item)] = $price ? $price->getNumber() . ' ' . $price->getCurrencyCode() : '';
+      // Trimmed: the database returns 33.000000 for the 33.00 the provider
+      // gave, and the same price must not read as a change.
+      $prices[$order_item->id() ?? spl_object_id($order_item)] = $price ? Calculator::trim($price->getNumber()) . ' ' . $price->getCurrencyCode() : '';
     }
     return $prices;
   }
