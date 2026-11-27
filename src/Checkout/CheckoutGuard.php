@@ -115,7 +115,7 @@ final class CheckoutGuard {
       if ($provider->blocksCheckoutWhenNotLive() && in_array($source, ['fallback', 'not_found', 'held'], TRUE)) {
         return TRUE;
       }
-      if (isset($record['fetched']) && $now - (int) $record['fetched'] > $provider->getPlacementMaxAge()) {
+      if (isset($record['fetched']) && $provider->isPlacementCheckDue((int) $record['fetched'], $now)) {
         return TRUE;
       }
     }

@@ -195,6 +195,16 @@ class PriceProvider extends ProviderBase implements PriceProviderInterface {
   /**
    * {@inheritdoc}
    */
+  public function isPlacementCheckDue(int $fetched, int $now): bool {
+    $max_age = $this->getPlacementMaxAge();
+    // Timestamps are whole seconds, so "older than 0" would skip a price
+    // fetched moments ago in the same second.
+    return $max_age === 0 || $now - $fetched > $max_age;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function blocksCheckoutWhenNotLive(): bool {
     return (bool) ($this->transaction['block_checkout'] ?? FALSE);
   }

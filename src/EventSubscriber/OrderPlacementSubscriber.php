@@ -126,7 +126,7 @@ final class OrderPlacementSubscriber implements EventSubscriberInterface {
         continue;
       }
       $provider = $this->providers->getPriceProvider($variation);
-      if ($provider !== NULL && $now - (int) ($record['fetched'] ?? 0) > $provider->getPlacementMaxAge()) {
+      if ($provider !== NULL && $provider->isPlacementCheckDue((int) ($record['fetched'] ?? 0), $now)) {
         $stale[] = [$order_item, $variation, $record];
       }
     }

@@ -92,6 +92,40 @@ final class CheckoutGuardTest extends LiveDataKernelTestBase {
   }
 
   /**
+   * Tests that a maximum age of zero checks a price fetched this second.
+   *
+   * Timestamps are whole seconds: compared with "older than 0", a customer
+   * who moved on within the second of the last fetch skipped the check.
+   */
+  public function testZeroMaxAgeChecksEveryTime(): void {
+    $variation = $this->createVariation('CG-0', '100.00');
+    $provider = $this->createPriceProvider([['CG-0', '80.00']]);
+    $provider->setPlacementMaxAge(0)->save();
+    $cart = $this->cartProvider->createCart('default', $this->store, $this->customer);
+    $this->cartManager->addEntity($cart, $variation, '1');
+    $order = $this->reloadOrder($cart);
+    $order->lock();
+    $order->save();
+
+    // The ERP moves the price within the same second; no time passes.
+    \Drupal::state()->set('commerce_live_data_test.price_override', ['CG-0' => '85.00']);
+    $this->newRequest();
+    CallRecorder::reset();
+    $messages = $this->container->get('commerce_live_data.checkout_guard')->validate($this->reloadOrder($cart));
+    $this->assertCount(1, CallRecorder::calls('price'), 'The price was asked again.');
+    $this->assertCount(1, $messages);
+    $this->assertEquals(new Price('85.00', 'USD'), $this->reloadOrder($cart)->getItems()[0]->getUnitPrice());
+
+    // The boundaries, for zero and for a window.
+    $now = 1_800_000_000;
+    $this->assertTrue($provider->isPlacementCheckDue($now, $now));
+    $provider->setPlacementMaxAge(300);
+    $this->assertFalse($provider->isPlacementCheckDue($now, $now));
+    $this->assertFalse($provider->isPlacementCheckDue($now - 300, $now), 'A price exactly as old as the window is still fresh.');
+    $this->assertTrue($provider->isPlacementCheckDue($now - 301, $now));
+  }
+
+  /**
    * Tests refusing checkout while a line is not priced live.
    */
   public function testRefuseCheckoutWhileNotLive(): void {

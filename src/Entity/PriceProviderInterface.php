@@ -70,6 +70,19 @@ interface PriceProviderInterface extends ProviderInterface {
   public function setPlacementMaxAge(int $seconds): static;
 
   /**
+   * Whether a live price must be asked again before payment or at placement.
+   *
+   * A maximum age of zero means every time, including for a price fetched
+   * in the same second.
+   *
+   * @param int $fetched
+   *   When the price was fetched, as a Unix timestamp.
+   * @param int $now
+   *   The current time, as a Unix timestamp.
+   */
+  public function isPlacementCheckDue(int $fetched, int $now): bool;
+
+  /**
    * Whether checkout is refused while a line is not priced live.
    *
    * A line on the catalog price (provider failed or had no price) or held at
