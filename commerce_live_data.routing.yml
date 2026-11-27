@@ -1,0 +1,82 @@
+commerce_live_data.status:
+  path: '/admin/commerce/config/live-data'
+  defaults:
+    _controller: '\Drupal\commerce_live_data\Controller\StatusController::overview'
+    _title: 'Live prices and availability'
+  requirements:
+    _permission: 'view commerce live data status+administer commerce live data'
+  options:
+    _admin_route: TRUE
+
+commerce_live_data.settings:
+  path: '/admin/commerce/config/live-data/settings'
+  defaults:
+    _form: '\Drupal\commerce_live_data\Form\SettingsForm'
+    _title: 'Live data settings'
+  requirements:
+    _permission: 'administer commerce live data'
+  options:
+    _admin_route: TRUE
+
+# Fills price and availability placeholders for the visitor's own session.
+# Read-only (GET), and the customer is always the session user. Access needs
+# the permission to view products; each variation is checked again for view
+# access inside the controller, item by item.
+commerce_live_data.fragments:
+  path: '/commerce-live-data/fragments'
+  defaults:
+    _controller: '\Drupal\commerce_live_data\Controller\FragmentController::fragments'
+  methods: [GET]
+  requirements:
+    _permission: 'view commerce_product'
+  options:
+    _htmx_route: TRUE
+
+# The same live data as JSON, for headless and decoupled front ends.
+commerce_live_data.data:
+  path: '/commerce-live-data/data'
+  defaults:
+    _controller: '\Drupal\commerce_live_data\Controller\DataController::data'
+  methods: [GET]
+  requirements:
+    _permission: 'view commerce_product'
+
+entity.commerce_live_price_provider.reset_circuit_form:
+  path: '/admin/commerce/config/live-data/price-providers/{commerce_live_price_provider}/reset-circuit'
+  defaults:
+    _entity_form: 'commerce_live_price_provider.reset-circuit'
+    _title: 'Reset circuit breaker'
+  requirements:
+    _permission: 'administer commerce live data'
+  options:
+    _admin_route: TRUE
+
+entity.commerce_live_price_provider.test_form:
+  path: '/admin/commerce/config/live-data/price-providers/{commerce_live_price_provider}/test'
+  defaults:
+    _entity_form: 'commerce_live_price_provider.test'
+    _title: 'Test price lookup'
+  requirements:
+    _permission: 'administer commerce live data'
+  options:
+    _admin_route: TRUE
+
+entity.commerce_live_stock_provider.reset_circuit_form:
+  path: '/admin/commerce/config/live-data/availability-providers/{commerce_live_stock_provider}/reset-circuit'
+  defaults:
+    _entity_form: 'commerce_live_stock_provider.reset-circuit'
+    _title: 'Reset circuit breaker'
+  requirements:
+    _permission: 'administer commerce live data'
+  options:
+    _admin_route: TRUE
+
+entity.commerce_live_stock_provider.test_form:
+  path: '/admin/commerce/config/live-data/availability-providers/{commerce_live_stock_provider}/test'
+  defaults:
+    _entity_form: 'commerce_live_stock_provider.test'
+    _title: 'Test availability lookup'
+  requirements:
+    _permission: 'administer commerce live data'
+  options:
+    _admin_route: TRUE

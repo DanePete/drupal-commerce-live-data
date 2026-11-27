@@ -1,0 +1,17 @@
+entity.commerce_live_price_provider.add_form:
+  title: 'Add price provider'
+  route_name: entity.commerce_live_price_provider.add_form
+  appears_on:
+    - entity.commerce_live_price_provider.collection
+
+entity.commerce_live_stock_provider.add_form:
+  title: 'Add availability provider'
+  route_name: entity.commerce_live_stock_provider.add_form
+  appears_on:
+    - entity.commerce_live_stock_provider.collection
+
+entity.commerce_live_data_location.add_form:
+  title: 'Add location'
+  route_name: entity.commerce_live_data_location.add_form
+  appears_on:
+    - entity.commerce_live_data_location.collection

@@ -1,0 +1,9 @@
+# Renders several variations on one page, like a product listing.
+commerce_live_data_test.listing:
+  path: '/commerce-live-data-test/listing/{ids}'
+  defaults:
+    _controller: '\Drupal\commerce_live_data_test\Controller\ListingController::listing'
+    _title: 'Listing'
+  requirements:
+    _permission: 'view commerce_product'
+    ids: '[0-9,]+'

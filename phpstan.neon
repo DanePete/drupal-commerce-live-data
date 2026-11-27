@@ -1,0 +1,43 @@
+parameters:
+  # The drupal.org default is level 0; this module holds itself to level 8,
+  # with phpstan-drupal and the deprecation rules loaded by
+  # phpstan/extension-installer. No baseline.
+  level: 8
+  treatPhpDocTypesAsCertain: false
+  reportUnmatchedIgnoredErrors: false
+  fileExtensions:
+    - php
+    - module
+    - inc
+    - install
+    - theme
+    - profile
+  ignoreErrors:
+    # Drupal 12 declares KernelTestBase::$container as ?ContainerBuilder,
+    # because register() fills it in before setUp(); it is never NULL while
+    # a test method runs. Drupal 11 leaves the property untyped, so these
+    # match only on 12.
+    -
+      identifier: method.nonObject
+      message: '#^Cannot call method \w+\(\) on Drupal\\Core\\DependencyInjection\\ContainerBuilder\|null\.$#'
+      path: tests/src/Kernel/*
+      reportUnmatched: false
+    -
+      identifier: argument.type
+      message: '#\$container of static method .+ContainerBuilder\|null given#'
+      path: tests/src/Kernel/*
+      reportUnmatched: false
+    # Commerce Stock is optional and has no Drupal 12 release; where it is
+    # not installed its classes are unknown to the analysis, and the test
+    # that needs them skips itself.
+    -
+      identifier: class.notFound
+      message: '#Drupal\\commerce_stock_local\\#'
+      path: tests/src/Kernel/LocationRepositoryTest.php
+      reportUnmatched: false
+    # The tagged price resolvers are an iterator of PriceResolverInterface
+    # services; a constructor docblock for one promoted parameter would
+    # oblige documenting every other.
+    -
+      identifier: missingType.iterableValue
+      path: src/Render/FragmentBuilder.php

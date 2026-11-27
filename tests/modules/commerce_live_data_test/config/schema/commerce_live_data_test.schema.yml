@@ -1,0 +1,10 @@
+commerce_live_data.price_provider_plugin.test_recording:
+  type: commerce_live_data.price_provider_plugin.fake
+
+commerce_live_data.price_provider_plugin.test_broken:
+  type: mapping
+  label: 'Broken provider settings'
+  mapping: {}
+
+commerce_live_data.availability_provider_plugin.test_recording:
+  type: commerce_live_data.availability_provider_plugin.fake

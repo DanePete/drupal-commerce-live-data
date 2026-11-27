@@ -1,0 +1,12 @@
+administer commerce live data:
+  title: 'Administer live prices and availability'
+  description: 'Configure providers, their endpoints and credential keys, locations and settings; reset circuit breakers; run test lookups against providers.'
+  restrict access: true
+
+view commerce live data status:
+  title: 'View live data status'
+  description: 'See provider health, circuit breaker states, hit rates and latency. Shows no customer data.'
+
+view live stock quantities:
+  title: 'View live stock quantities'
+  description: 'See exact quantities per location in live availability (fragments and the JSON endpoint). Without it, availability is shown in words ("In stock", "Low stock"), whatever display the request asks for, so competitors cannot read exact stock.'

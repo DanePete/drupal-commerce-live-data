@@ -1,0 +1,59 @@
+{#
+/**
+ * @file
+ * Default theme implementation for live availability by location.
+ *
+ * Every state is written out in words, so nothing depends on color.
+ *
+ * Available variables:
+ * - status: "in_stock", "out_of_stock", "unknown", "unavailable" (the
+ *   provider failed), "login" or "none".
+ * - rows: Locations, each with:
+ *   - code: The provider's location code.
+ *   - label: The location name.
+ *   - state: "in", "low" or "out".
+ *   - text: The quantity or stock status, in words.
+ * - more: Says how many more locations were not listed.
+ * - total: The total across locations, when shown.
+ * - message: An out-of-stock, backorder or failure message.
+ * - notice: Says the figures are the last known ones, when the provider
+ *   failed and a stale answer is shown.
+ * - login_link: A link to log in, for visitors who cannot be served.
+ * - attributes: HTML attributes for the wrapper.
+ *
+ * @ingroup themeable
+ */
+#}
+{%
+  set classes = [
+    'commerce-live-data-availability',
+    'commerce-live-data-availability--' ~ status|clean_class,
+  ]
+%}
+<div{{ attributes.addClass(classes) }}>
+  {% if rows %}
+    <ul class="commerce-live-data-availability__locations">
+      {% for row in rows %}
+        <li class="commerce-live-data-availability__location commerce-live-data-availability__location--{{ row.state|clean_class }}">
+          <span class="commerce-live-data-availability__name">{{ row.label }}</span>:
+          <span class="commerce-live-data-availability__quantity">{{ row.text }}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  {% if more %}
+    <p class="commerce-live-data-availability__more">{{ more }}</p>
+  {% endif %}
+  {% if total %}
+    <p class="commerce-live-data-availability__total">{{ total }}</p>
+  {% endif %}
+  {% if message %}
+    <p class="commerce-live-data-availability__message">{{ message }}</p>
+  {% endif %}
+  {% if notice %}
+    <p class="commerce-live-data-availability__notice">{{ notice }}</p>
+  {% endif %}
+  {% if login_link %}
+    <p class="commerce-live-data-availability__login">{{ login_link }}</p>
+  {% endif %}
+</div>

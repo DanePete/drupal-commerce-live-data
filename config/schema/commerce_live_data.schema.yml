@@ -1,0 +1,497 @@
+commerce_live_data.settings:
+  type: config_object
+  label: 'Commerce Live Data settings'
+  mapping:
+    customer_key:
+      type: mapping
+      label: 'Customer key'
+      mapping:
+        source:
+          type: string
+          label: 'Where the customer key comes from'
+          constraints:
+            Choice:
+              choices:
+                - uid
+                - field
+        field:
+          type: string
+          label: 'User field holding the customer key'
+          constraints:
+            Regex:
+              pattern: '/^([a-z0-9_]+)?$/'
+              message: 'The field name must be a machine name.'
+    anonymous:
+      type: mapping
+      label: 'Visitors without a customer key'
+      mapping:
+        customer_key:
+          type: string
+          label: 'Customer key for anonymous visitors'
+          constraints:
+            Length:
+              max: 255
+        price_display:
+          type: string
+          label: 'What anonymous visitors without a customer key see'
+          constraints:
+            Choice:
+              choices:
+                - catalog
+                - login
+    locations:
+      type: mapping
+      label: 'Locations'
+      mapping:
+        source:
+          type: string
+          label: 'Location source'
+          constraints:
+            Choice:
+              choices:
+                - auto
+                - commerce_stock
+                - config
+        stock_code_field:
+          type: string
+          label: 'Commerce Stock location field holding the provider code'
+          constraints:
+            Regex:
+              pattern: '/^([a-z0-9_]+)?$/'
+              message: 'The field name must be a machine name.'
+    fragments:
+      type: mapping
+      label: 'Fragments'
+      mapping:
+        batch_size:
+          type: integer
+          label: 'Fragments per request'
+          constraints:
+            Range:
+              min: 1
+              max: 100
+        client_timeout:
+          type: integer
+          label: 'Browser timeout for a fragment request, in seconds'
+          constraints:
+            Range:
+              min: 1
+              max: 60
+        flood_limit:
+          type: integer
+          label: 'Endpoint requests allowed per visitor per minute (0 turns the limit off)'
+          constraints:
+            Range:
+              min: 0
+              max: 100000
+    logging:
+      type: mapping
+      label: 'Logging'
+      mapping:
+        fallback_interval:
+          type: integer
+          label: 'Seconds between display fallback log entries per provider'
+          constraints:
+            Range:
+              min: 0
+              max: 3600
+
+commerce_live_data.provider_base:
+  type: config_entity
+  label: 'Live data provider'
+  mapping:
+    id:
+      type: machine_name
+      label: 'ID'
+    label:
+      type: required_label
+      label: 'Label'
+    weight:
+      type: integer
+      label: 'Weight'
+    plugin:
+      type: string
+      label: 'Plugin'
+    variation_types:
+      type: sequence
+      label: 'Product variation types covered (empty: all)'
+      sequence:
+        type: string
+        label: 'Product variation type'
+    varies_by_customer:
+      type: boolean
+      label: 'Varies by customer'
+    ttl:
+      type: mapping
+      label: 'Cache lifetimes'
+      mapping:
+        positive:
+          type: integer
+          label: 'Positive answer lifetime, in seconds'
+          constraints:
+            Range:
+              min: 0
+              max: 86400
+        negative:
+          type: integer
+          label: 'Negative answer lifetime, in seconds'
+          constraints:
+            Range:
+              min: 0
+              max: 86400
+    stale:
+      type: mapping
+      label: 'Stale answers (display only)'
+      mapping:
+        while_revalidate:
+          type: integer
+          label: 'Seconds past its lifetime an answer is shown while it is refreshed'
+          constraints:
+            Range:
+              min: 0
+              max: 86400
+        if_error:
+          type: integer
+          label: 'Seconds past its lifetime an answer is shown when the provider fails'
+          constraints:
+            Range:
+              min: 0
+              max: 86400
+    circuit:
+      type: mapping
+      label: 'Circuit breaker'
+      mapping:
+        threshold:
+          type: integer
+          label: 'Consecutive failures that open the circuit'
+          constraints:
+            Range:
+              min: 1
+              max: 100
+        cooldown:
+          type: integer
+          label: 'Seconds an open circuit skips calls'
+          constraints:
+            Range:
+              min: 1
+              max: 3600
+        slow_ms:
+          type: integer
+          label: 'Calls slower than this many milliseconds count as failures (0 turns it off)'
+          constraints:
+            Range:
+              min: 0
+              max: 10000
+        budget_ms:
+          type: integer
+          label: 'Most milliseconds one lookup spends calling the provider across its batches'
+          constraints:
+            Range:
+              min: 100
+              max: 60000
+
+commerce_live_data.price_provider.*:
+  type: commerce_live_data.provider_base
+  label: 'Live price provider'
+  mapping:
+    configuration:
+      type: commerce_live_data.price_provider_plugin.[%parent.plugin]
+    transaction:
+      type: mapping
+      label: 'Transaction policy'
+      mapping:
+        failure_policy:
+          type: string
+          label: 'When the provider fails while pricing an order'
+          constraints:
+            Choice:
+              choices:
+                - fallback
+                - keep_last
+        keep_last_max_age:
+          type: integer
+          label: 'Oldest live price kept, in seconds'
+          constraints:
+            Range:
+              min: 0
+              max: 604800
+        reuse_window:
+          type: integer
+          label: 'Seconds a fresh transaction price is reused in one process'
+          constraints:
+            Range:
+              min: 0
+              max: 60
+        placement_max_age:
+          type: integer
+          label: 'Oldest live price placed without checking it again, in seconds'
+          constraints:
+            Range:
+              min: 0
+              max: 86400
+        block_checkout:
+          type: boolean
+          label: 'Refuse checkout while a line is not priced live'
+    answers:
+      type: mapping
+      label: 'Price answers'
+      mapping:
+        allow_zero:
+          type: boolean
+          label: 'A zero price is a real price (free item)'
+        round:
+          type: boolean
+          label: "Round prices to the currency's precision"
+
+commerce_live_data.availability_provider.*:
+  type: commerce_live_data.provider_base
+  label: 'Live availability provider'
+  mapping:
+    configuration:
+      type: commerce_live_data.availability_provider_plugin.[%parent.plugin]
+    enforce:
+      type: boolean
+      label: 'Refuse quantities above the live available quantity'
+
+commerce_live_data.location.*:
+  type: config_entity
+  label: 'Live data location'
+  mapping:
+    id:
+      type: machine_name
+      label: 'ID'
+    label:
+      type: required_label
+      label: 'Label'
+    code:
+      type: string
+      label: 'Provider location code'
+      constraints:
+        NotBlank: {}
+        Length:
+          max: 64
+    weight:
+      type: integer
+      label: 'Weight'
+
+# Plugin configuration. Third-party plugins define
+# commerce_live_data.price_provider_plugin.PLUGIN_ID and
+# commerce_live_data.availability_provider_plugin.PLUGIN_ID.
+commerce_live_data.http_json_provider:
+  type: mapping
+  label: 'HTTP JSON provider settings'
+  mapping:
+    endpoint:
+      type: string
+      label: 'Endpoint URL'
+      constraints:
+        Length:
+          max: 2048
+    auth_type:
+      type: string
+      label: 'Authentication'
+      constraints:
+        Choice:
+          choices:
+            - bearer
+            - header
+            - basic
+            - query
+            - none
+    auth_key:
+      type: string
+      label: 'Key holding the credentials'
+    auth_header:
+      type: string
+      label: 'Header or query parameter name for API key authentication'
+    connect_timeout:
+      type: float
+      label: 'Connect timeout, in seconds'
+      constraints:
+        Range:
+          min: 0.1
+          max: 10
+    timeout:
+      type: float
+      label: 'Total timeout, in seconds'
+      constraints:
+        Range:
+          min: 0.1
+          max: 10
+    max_response_bytes:
+      type: integer
+      label: 'Largest response, in bytes'
+      constraints:
+        Range:
+          min: 1024
+          max: 10485760
+    batch_size:
+      type: integer
+      label: 'Items per call'
+      constraints:
+        Range:
+          min: 1
+          max: 500
+    allow_private_network:
+      type: boolean
+      label: 'Allow private network addresses'
+    allow_http:
+      type: boolean
+      label: 'Allow plain http'
+
+commerce_live_data.price_provider_plugin.http_json:
+  type: commerce_live_data.http_json_provider
+
+commerce_live_data.availability_provider_plugin.http_json:
+  type: commerce_live_data.http_json_provider
+
+commerce_live_data.price_provider_plugin.fake:
+  type: mapping
+  label: 'Fake price provider settings'
+  mapping:
+    currency_code:
+      type: string
+      label: 'Currency code'
+    prices:
+      type: sequence
+      label: 'Prices'
+      sequence:
+        type: mapping
+        label: 'Price'
+        mapping:
+          sku:
+            type: string
+            label: 'SKU'
+          amount:
+            type: string
+            label: 'Amount'
+          customer:
+            type: string
+            label: 'Customer key (empty: everyone)'
+          min_quantity:
+            type: string
+            label: 'Minimum quantity'
+    simulate:
+      type: string
+      label: 'Simulated failure'
+      constraints:
+        Choice:
+          choices:
+            - none
+            - error
+            - timeout
+            - invalid
+    batch_size:
+      type: integer
+      label: 'Items per call'
+      constraints:
+        Range:
+          min: 1
+          max: 500
+
+commerce_live_data.availability_provider_plugin.fake:
+  type: mapping
+  label: 'Fake availability provider settings'
+  mapping:
+    availability:
+      type: sequence
+      label: 'Stock'
+      sequence:
+        type: mapping
+        label: 'Stock at a location'
+        mapping:
+          sku:
+            type: string
+            label: 'SKU'
+          location:
+            type: string
+            label: 'Location code'
+          quantity:
+            type: string
+            label: 'Quantity available'
+    backorderable:
+      type: sequence
+      label: 'Backorderable SKUs'
+      sequence:
+        type: string
+        label: 'SKU'
+    simulate:
+      type: string
+      label: 'Simulated failure'
+      constraints:
+        Choice:
+          choices:
+            - none
+            - error
+            - timeout
+            - invalid
+    batch_size:
+      type: integer
+      label: 'Items per call'
+      constraints:
+        Range:
+          min: 1
+          max: 500
+
+field.formatter.settings.commerce_live_data_price:
+  type: field.formatter.settings.commerce_price_default
+  label: 'Live price formatter settings'
+  mapping:
+    show_catalog_price:
+      type: boolean
+      label: 'Show the catalog price when it differs'
+    strategy:
+      type: string
+      label: 'Loading strategy'
+      constraints:
+        Choice:
+          choices:
+            - htmx
+            - placeholder
+    announce:
+      type: boolean
+      label: 'Announce to screen readers when loaded'
+
+field.formatter.settings.commerce_live_data_availability:
+  type: mapping
+  label: 'Live availability formatter settings'
+  mapping:
+    display:
+      type: string
+      label: 'Show quantities or stock status'
+      constraints:
+        Choice:
+          choices:
+            - quantity
+            - status
+    show_zero:
+      type: boolean
+      label: 'List locations that have none'
+    show_total:
+      type: boolean
+      label: 'Show the total'
+    low_threshold:
+      type: integer
+      label: 'Low stock at or below'
+      constraints:
+        Range:
+          min: 0
+          max: 999
+    max_locations:
+      type: integer
+      label: 'Most locations listed'
+      constraints:
+        Range:
+          min: 0
+          max: 99
+    strategy:
+      type: string
+      label: 'Loading strategy'
+      constraints:
+        Choice:
+          choices:
+            - htmx
+            - placeholder
+    announce:
+      type: boolean
+      label: 'Announce to screen readers when loaded'

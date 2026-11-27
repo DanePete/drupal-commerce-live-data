@@ -1,0 +1,42 @@
+/**
+ * @file
+ * Live price and availability fragments.
+ *
+ * Deliberately light: themes style prices and stock their own way. States
+ * are always written out in words; these rules only add emphasis.
+ */
+
+.commerce-live-data--loading .commerce-live-data__loading {
+  opacity: 0.7;
+}
+
+.commerce-live-data__failed,
+.commerce-live-data-price__notice,
+.commerce-live-data-availability__message,
+.commerce-live-data-availability__notice {
+  display: block;
+  font-size: 0.875em;
+}
+
+.commerce-live-data-price__catalog {
+  margin-inline-end: 0.5em;
+}
+
+.commerce-live-data-price__amount {
+  font-weight: bold;
+}
+
+.commerce-live-data-availability__locations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commerce-live-data-availability__location {
+  margin: 0 0 0.25em;
+}
+
+.commerce-live-data-availability__more,
+.commerce-live-data-availability__total {
+  margin: 0.25em 0 0;
+}

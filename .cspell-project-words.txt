@@ -1,0 +1,10 @@
+backorder
+backorderable
+cooldown
+cooldowns
+deadnorth
+northwind
+odoo
+skus
+unconfigured
+xena

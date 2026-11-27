@@ -1,0 +1,41 @@
+{
+    "name": "drupal/commerce_live_data",
+    "type": "drupal-module",
+    "description": "ERP-authoritative live prices and per-location stock for Drupal Commerce, with hard timeouts, a circuit breaker and cacheable product pages.",
+    "keywords": [
+        "Drupal",
+        "Commerce",
+        "ERP",
+        "B2B",
+        "pricing",
+        "availability",
+        "circuit breaker",
+        "htmx"
+    ],
+    "license": "GPL-2.0-or-later",
+    "homepage": "https://www.drupal.org/project/commerce_live_data",
+    "authors": [
+        {
+            "name": "Dane Petersen",
+            "homepage": "https://www.drupal.org/u/deadnorth",
+            "role": "Maintainer"
+        }
+    ],
+    "support": {
+        "issues": "https://www.drupal.org/project/issues/commerce_live_data",
+        "source": "https://git.drupalcode.org/project/commerce_live_data"
+    },
+    "require": {
+        "php": "^8.3",
+        "ext-curl": "*",
+        "drupal/core": "^11.3 || ^12",
+        "drupal/commerce": "^3.3 || ^4",
+        "drupal/key": "^1.19"
+    },
+    "require-dev": {
+        "drupal/commerce_stock": "^3.0"
+    },
+    "suggest": {
+        "drupal/commerce_stock": "Reuse Commerce Stock locations (commerce_stock_local) as the locations shown for live availability."
+    }
+}

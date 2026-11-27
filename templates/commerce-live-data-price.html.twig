@@ -1,0 +1,44 @@
+{#
+/**
+ * @file
+ * Default theme implementation for a customer's live price.
+ *
+ * Available variables:
+ * - status: "live" (from the provider), "stale" (the provider failed and
+ *   the customer's last known price is shown; a notice explains), "catalog"
+ *   (Drupal's own price), "unavailable" (the provider failed; a notice
+ *   explains) or "login".
+ * - price: The formatted price, or empty.
+ * - catalog_price: The formatted catalog price, when it differs from the
+ *   customer's price and the formatter is set to show it.
+ * - notice: Explains a fallback or last known price.
+ * - login_link: A link to log in, for visitors who cannot be priced.
+ * - attributes: HTML attributes for the wrapper.
+ *
+ * @ingroup themeable
+ */
+#}
+{%
+  set classes = [
+    'commerce-live-data-price',
+    'commerce-live-data-price--' ~ status|clean_class,
+  ]
+%}
+<div{{ attributes.addClass(classes) }}>
+  {% if catalog_price %}
+    <span class="commerce-live-data-price__catalog">
+      <span class="visually-hidden">{{ 'Catalog price:'|t }}</span>
+      <del>{{ catalog_price }}</del>
+    </span>
+    <span class="visually-hidden">{{ 'Your price:'|t }}</span>
+  {% endif %}
+  {% if price %}
+    <span class="commerce-live-data-price__amount">{{ price }}</span>
+  {% endif %}
+  {% if notice %}
+    <span class="commerce-live-data-price__notice">{{ notice }}</span>
+  {% endif %}
+  {% if login_link %}
+    <span class="commerce-live-data-price__login">{{ login_link }}</span>
+  {% endif %}
+</div>

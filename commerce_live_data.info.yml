@@ -1,0 +1,13 @@
+name: 'Commerce Live Data'
+type: module
+description: 'Live, per-customer prices and per-location availability from an ERP, with hard timeouts, a circuit breaker and cache-safe deferred rendering.'
+package: Commerce
+core_version_requirement: ^11.3 || ^12
+configure: commerce_live_data.status
+dependencies:
+  - commerce:commerce_order
+  - commerce:commerce_price
+  - commerce:commerce_product
+  - commerce:commerce_store
+  - key:key
+  - commerce_live_data:remote_data_cache

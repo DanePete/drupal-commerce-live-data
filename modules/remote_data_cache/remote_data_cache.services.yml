@@ -1,0 +1,62 @@
+services:
+  _defaults:
+    autowire: true
+
+  logger.channel.remote_data_cache:
+    parent: logger.channel_base
+    autowire: false
+    arguments: ['remote_data_cache']
+
+  # A separate bin so sites can route remote answers to a fast backend
+  # (Redis, Memcache) without touching other caches.
+  cache.remote_data_cache:
+    class: Drupal\Core\Cache\CacheBackendInterface
+    tags:
+      - { name: cache.bin }
+    factory: ['@cache_factory', 'get']
+    arguments: ['remote_data_cache']
+
+  remote_data_cache.cache:
+    class: Drupal\remote_data_cache\RemoteDataCache
+  Drupal\remote_data_cache\RemoteDataCache: '@remote_data_cache.cache'
+
+  remote_data_cache.circuit_breaker:
+    class: Drupal\remote_data_cache\CircuitBreaker
+  Drupal\remote_data_cache\CircuitBreaker: '@remote_data_cache.circuit_breaker'
+
+  remote_data_cache.health:
+    class: Drupal\remote_data_cache\HealthStore
+  Drupal\remote_data_cache\HealthStore: '@remote_data_cache.health'
+
+  # The last argument names the config object whose statistics.enabled
+  # switches counting on.
+  remote_data_cache.statistics:
+    class: Drupal\remote_data_cache\Statistics
+    autowire: false
+    arguments: ['@database', '@datetime.time', '@config.factory', '@logger.channel.remote_data_cache', 'remote_data_cache.settings']
+    tags:
+      - { name: needs_destruction }
+  Drupal\remote_data_cache\Statistics: '@remote_data_cache.statistics'
+
+  remote_data_cache.invoker:
+    class: Drupal\remote_data_cache\RemoteCallInvoker
+  Drupal\remote_data_cache\RemoteCallInvoker: '@remote_data_cache.invoker'
+
+  # Runs stale-while-revalidate refreshes after the response is sent.
+  remote_data_cache.fetcher:
+    class: Drupal\remote_data_cache\RemoteDataFetcher
+    tags:
+      - { name: needs_destruction }
+  Drupal\remote_data_cache\RemoteDataFetcher: '@remote_data_cache.fetcher'
+
+  remote_data_cache.host_resolver:
+    class: Drupal\remote_data_cache\Http\HostResolver
+  Drupal\remote_data_cache\Http\HostResolverInterface: '@remote_data_cache.host_resolver'
+
+  remote_data_cache.url_guard:
+    class: Drupal\remote_data_cache\Http\OutboundUrlGuard
+  Drupal\remote_data_cache\Http\OutboundUrlGuard: '@remote_data_cache.url_guard'
+
+  remote_data_cache.http_client:
+    class: Drupal\remote_data_cache\Http\JsonHttpClient
+  Drupal\remote_data_cache\Http\JsonHttpClient: '@remote_data_cache.http_client'

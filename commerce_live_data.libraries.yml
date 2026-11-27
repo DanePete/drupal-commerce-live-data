@@ -1,0 +1,23 @@
+# Placeholders that load their content after the page, through core's HTMX.
+fragments:
+  js:
+    js/commerce-live-data.js: {}
+  css:
+    component:
+      css/commerce-live-data.css: {}
+  dependencies:
+    - core/drupal
+    - core/drupalSettings
+    - core/once
+    - core/drupal.htmx
+
+# Styles for fragments rendered in the page (the placeholder strategy).
+fragment-styles:
+  css:
+    component:
+      css/commerce-live-data.css: {}
+
+admin:
+  css:
+    component:
+      css/commerce-live-data.admin.css: {}

@@ -1,0 +1,7 @@
+name: 'Commerce Live Data test'
+type: module
+description: 'Recording and broken providers and a listing page for testing Commerce Live Data.'
+package: Testing
+hidden: true
+dependencies:
+  - commerce_live_data:commerce_live_data

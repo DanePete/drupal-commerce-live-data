@@ -1,0 +1,16 @@
+services:
+  commerce_live_data_test.event_recorder:
+    class: Drupal\commerce_live_data_test\EventSubscriber\EventRecorder
+    arguments: ['@state']
+    tags:
+      - { name: event_subscriber }
+  commerce_live_data_test.fragment_breaker:
+    class: Drupal\commerce_live_data_test\EventSubscriber\FragmentBreaker
+    arguments: ['@state']
+    tags:
+      - { name: event_subscriber }
+  commerce_live_data_test.currency_switcher:
+    class: Drupal\commerce_live_data_test\EventSubscriber\CurrencySwitcher
+    arguments: ['@state']
+    tags:
+      - { name: event_subscriber }

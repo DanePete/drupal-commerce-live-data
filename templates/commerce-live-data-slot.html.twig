@@ -1,0 +1,22 @@
+{#
+/**
+ * @file
+ * Default theme implementation for a live data placeholder.
+ *
+ * The placeholder is identical for every visitor, which is what keeps the
+ * page cacheable. JavaScript replaces its content with the visitor's own
+ * fragment; aria-busy is cleared when that happens.
+ *
+ * Available variables:
+ * - kind: "price" or "availability".
+ * - loading_text: Shown while the fragment loads.
+ * - noscript_text: Shown when JavaScript is off.
+ * - attributes: HTML attributes, including the fragment token.
+ *
+ * @ingroup themeable
+ */
+#}
+<div{{ attributes }}>
+  <span class="commerce-live-data__loading" data-commerce-live-data-loading>{{ loading_text }}</span>
+  <noscript><span class="commerce-live-data__noscript">{{ noscript_text }}</span></noscript>
+</div>

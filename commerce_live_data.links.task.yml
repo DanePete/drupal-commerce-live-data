@@ -1,0 +1,29 @@
+commerce_live_data.status:
+  title: 'Status'
+  route_name: commerce_live_data.status
+  base_route: commerce_live_data.status
+  weight: 0
+
+entity.commerce_live_price_provider.collection:
+  title: 'Price providers'
+  route_name: entity.commerce_live_price_provider.collection
+  base_route: commerce_live_data.status
+  weight: 10
+
+entity.commerce_live_stock_provider.collection:
+  title: 'Availability providers'
+  route_name: entity.commerce_live_stock_provider.collection
+  base_route: commerce_live_data.status
+  weight: 20
+
+entity.commerce_live_data_location.collection:
+  title: 'Locations'
+  route_name: entity.commerce_live_data_location.collection
+  base_route: commerce_live_data.status
+  weight: 30
+
+commerce_live_data.settings:
+  title: 'Settings'
+  route_name: commerce_live_data.settings
+  base_route: commerce_live_data.status
+  weight: 40

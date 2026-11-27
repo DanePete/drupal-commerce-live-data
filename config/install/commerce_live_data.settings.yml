@@ -1,0 +1,15 @@
+customer_key:
+  source: uid
+  field: ''
+anonymous:
+  customer_key: ''
+  price_display: catalog
+locations:
+  source: auto
+  stock_code_field: ''
+fragments:
+  batch_size: 50
+  client_timeout: 10
+  flood_limit: 600
+logging:
+  fallback_interval: 60

@@ -1,0 +1,5 @@
+name: 'Remote Data Cache'
+type: module
+description: 'Calls slow remote systems safely: hard timeouts, a shared circuit breaker, stale-while-revalidate and stale-if-error caching, background refresh, health and statistics. Used by Commerce Live Data.'
+package: Web services
+core_version_requirement: ^11.3 || ^12

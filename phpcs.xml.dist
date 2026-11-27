@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ruleset name="commerce_live_data">
+  <description>PHP CodeSniffer configuration for Commerce Live Data.</description>
+
+  <!-- Drupal coding standards and best practices, both with zero warnings. -->
+  <rule ref="Drupal"/>
+  <rule ref="DrupalPractice"/>
+
+  <!-- Keep the extensions in alphabetic order like core. Markdown and text
+       files are included so the README follows the same line rules. -->
+  <arg name="extensions" value="engine,inc,info,install,md,module,php,profile,test,theme,txt,yml"/>
+
+  <exclude-pattern>*/node_modules/*</exclude-pattern>
+  <exclude-pattern>*/vendor/*</exclude-pattern>
+</ruleset>

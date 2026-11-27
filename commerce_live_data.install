@@ -1,0 +1,34 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for Commerce Live Data.
+ *
+ * Procedural on purpose: hook_uninstall() cannot be implemented as a
+ * #[Hook] method (core's HookCollectorPass refuses it).
+ */
+
+declare(strict_types=1);
+
+use Drupal\remote_data_cache\CircuitBreaker;
+use Drupal\remote_data_cache\HealthStore;
+
+/**
+ * Implements hook_uninstall().
+ *
+ * The breaker, health and statistics records belong to Remote Data Cache,
+ * which other modules may share. Only this module's sources (keys starting
+ * "price:" and "availability:") are removed, along with this module's own
+ * location mismatch records.
+ */
+function commerce_live_data_uninstall(bool $is_syncing): void {
+  foreach ([CircuitBreaker::COLLECTION, HealthStore::COLLECTION] as $collection) {
+    $store = \Drupal::keyValue($collection);
+    $keys = array_filter(array_map('strval', array_keys($store->getAll())), static fn (string $key): bool => str_starts_with($key, 'price:') || str_starts_with($key, 'availability:'));
+    $store->deleteMultiple($keys);
+  }
+  \Drupal::keyValue('commerce_live_data.location_mismatch')->deleteAll();
+  $statistics = \Drupal::service('remote_data_cache.statistics');
+  $statistics->deleteSourcesByPrefix('price:');
+  $statistics->deleteSourcesByPrefix('availability:');
+}

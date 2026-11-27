@@ -1,0 +1,80 @@
+<?php
+
+/**
+ * @file
+ * Install, update and uninstall functions for Remote Data Cache.
+ *
+ * Procedural on purpose: hook_schema() and hook_uninstall() cannot be
+ * implemented as #[Hook] methods (core's HookCollectorPass refuses them).
+ */
+
+declare(strict_types=1);
+
+use Drupal\remote_data_cache\CircuitBreaker;
+use Drupal\remote_data_cache\HealthStore;
+use Drupal\remote_data_cache\Statistics;
+
+/**
+ * Implements hook_schema().
+ *
+ * @phpstan-return array<string, array<string, mixed>>
+ */
+function remote_data_cache_schema(): array {
+  $counter = [
+    'type' => 'int',
+    'unsigned' => TRUE,
+    'not null' => TRUE,
+    'default' => 0,
+  ];
+  $schema[Statistics::TABLE] = [
+    'description' => 'Hourly lookup, cache and call counters per remote source. No customer data.',
+    'fields' => [
+      'source' => [
+        'description' => 'The source key (for this module: kind and provider ID).',
+        'type' => 'varchar_ascii',
+        'length' => 200,
+        'not null' => TRUE,
+        'default' => '',
+      ],
+      'bucket' => [
+        'description' => 'The Unix timestamp of the start of the hour.',
+        'type' => 'int',
+        'not null' => TRUE,
+        'default' => 0,
+      ],
+      'lookups' => ['description' => 'Lookups answered.'] + $counter,
+      'cache_hits' => ['description' => 'Lookups answered from the cache, fresh or stale.'] + $counter,
+      'not_found' => ['description' => 'Answers saying the source has no data.'] + $counter,
+      'calls' => ['description' => 'Calls made to the source.'] + $counter,
+      'failures' => ['description' => 'Calls that failed.'] + $counter,
+      'timeouts' => ['description' => 'Calls that timed out.'] + $counter,
+      'skipped' => ['description' => 'Calls skipped by the circuit breaker.'] + $counter,
+      'stale' => ['description' => 'Answers served past their lifetime, while revalidating or on error.'] + $counter,
+      'fallbacks' => ['description' => 'Lookups that fell back to non-live data.'] + $counter,
+      'latency_sum' => ['description' => 'Total call time, in milliseconds.', 'size' => 'big'] + $counter,
+      'latency_max' => ['description' => 'Slowest call, in milliseconds.'] + $counter,
+      'lat_100' => ['description' => 'Calls under 100 ms.'] + $counter,
+      'lat_250' => ['description' => 'Calls from 100 to 250 ms.'] + $counter,
+      'lat_500' => ['description' => 'Calls from 250 to 500 ms.'] + $counter,
+      'lat_1000' => ['description' => 'Calls from 500 ms to 1 s.'] + $counter,
+      'lat_2500' => ['description' => 'Calls from 1 to 2.5 s.'] + $counter,
+      'lat_slow' => ['description' => 'Calls of 2.5 s or more.'] + $counter,
+    ],
+    'primary key' => ['source', 'bucket'],
+    'indexes' => [
+      'bucket' => ['bucket'],
+    ],
+  ];
+  return $schema;
+}
+
+/**
+ * Implements hook_uninstall().
+ *
+ * The statistics table, the cache bin and the config are removed by core;
+ * the breaker and health records are not, so they are deleted here.
+ */
+function remote_data_cache_uninstall(bool $is_syncing): void {
+  \Drupal::keyValue(CircuitBreaker::COLLECTION)->deleteAll();
+  \Drupal::keyValue(HealthStore::COLLECTION)->deleteAll();
+}

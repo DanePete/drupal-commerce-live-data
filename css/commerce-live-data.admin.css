@@ -1,0 +1,29 @@
+/**
+ * @file
+ * The live data status page.
+ *
+ * Circuit states carry their name in text; the border only adds emphasis,
+ * so the page reads the same without color.
+ */
+
+.commerce-live-data-status__state {
+  display: inline-block;
+  padding: 0 0.4em;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+  border-radius: 0.2em;
+}
+
+.commerce-live-data-status__state--open,
+.commerce-live-data-status__state--half-open {
+  border-width: 2px;
+  font-weight: bold;
+}
+
+.commerce-live-data-status__recent {
+  margin-block-start: 0.5em;
+}
+
+.commerce-live-data-status__table-wrapper {
+  overflow-x: auto;
+}

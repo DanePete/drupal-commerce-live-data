@@ -1,0 +1,6 @@
+commerce_live_data.status:
+  title: 'Live prices and availability'
+  description: 'Providers, health and settings for live prices and per-location availability.'
+  route_name: commerce_live_data.status
+  parent: commerce.configuration
+  weight: 50

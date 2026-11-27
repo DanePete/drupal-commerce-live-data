@@ -1,0 +1,18 @@
+remote_data_cache.settings:
+  type: config_object
+  label: 'Remote Data Cache settings'
+  mapping:
+    statistics:
+      type: mapping
+      label: 'Statistics'
+      mapping:
+        enabled:
+          type: boolean
+          label: 'Collect statistics'
+        retention_days:
+          type: integer
+          label: 'Days of statistics kept'
+          constraints:
+            Range:
+              min: 1
+              max: 90

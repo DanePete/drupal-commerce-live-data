@@ -1,0 +1,119 @@
+services:
+  _defaults:
+    autowire: true
+
+  logger.channel.commerce_live_data:
+    parent: logger.channel_base
+    autowire: false
+    arguments: ['commerce_live_data']
+
+  plugin.manager.commerce_live_price_provider:
+    class: Drupal\commerce_live_data\Plugin\Commerce\LivePriceProvider\LivePriceProviderManager
+    autowire: false
+    arguments: ['@container.namespaces', '@cache.discovery', '@module_handler']
+  Drupal\commerce_live_data\Plugin\Commerce\LivePriceProvider\LivePriceProviderManager: '@plugin.manager.commerce_live_price_provider'
+
+  plugin.manager.commerce_live_availability_provider:
+    class: Drupal\commerce_live_data\Plugin\Commerce\LiveAvailabilityProvider\LiveAvailabilityProviderManager
+    autowire: false
+    arguments: ['@container.namespaces', '@cache.discovery', '@module_handler']
+  Drupal\commerce_live_data\Plugin\Commerce\LiveAvailabilityProvider\LiveAvailabilityProviderManager: '@plugin.manager.commerce_live_availability_provider'
+
+  commerce_live_data.customer_key_resolver:
+    class: Drupal\commerce_live_data\CustomerKeyResolver
+  Drupal\commerce_live_data\CustomerKeyResolverInterface: '@commerce_live_data.customer_key_resolver'
+
+  commerce_live_data.organization_resolver:
+    class: Drupal\commerce_live_data\OrganizationResolver
+  Drupal\commerce_live_data\OrganizationResolver: '@commerce_live_data.organization_resolver'
+
+  commerce_live_data.currency_resolver:
+    class: Drupal\commerce_live_data\PriceCurrencyResolver
+  Drupal\commerce_live_data\PriceCurrencyResolver: '@commerce_live_data.currency_resolver'
+
+  commerce_live_data.provider_repository:
+    class: Drupal\commerce_live_data\ProviderRepository
+  Drupal\commerce_live_data\ProviderRepository: '@commerce_live_data.provider_repository'
+
+  commerce_live_data.fallback_logger:
+    class: Drupal\commerce_live_data\FallbackLogger
+  Drupal\commerce_live_data\FallbackLogger: '@commerce_live_data.fallback_logger'
+
+  commerce_live_data.price_manager:
+    class: Drupal\commerce_live_data\LivePriceManager
+  Drupal\commerce_live_data\LivePriceManager: '@commerce_live_data.price_manager'
+
+  commerce_live_data.availability_manager:
+    class: Drupal\commerce_live_data\LiveAvailabilityManager
+  Drupal\commerce_live_data\LiveAvailabilityManager: '@commerce_live_data.availability_manager'
+
+  commerce_live_data.location_repository:
+    class: Drupal\commerce_live_data\LocationRepository
+  Drupal\commerce_live_data\LocationRepository: '@commerce_live_data.location_repository'
+
+  commerce_live_data.fragment_builder:
+    class: Drupal\commerce_live_data\Render\FragmentBuilder
+  Drupal\commerce_live_data\Render\FragmentBuilder: '@commerce_live_data.fragment_builder'
+
+  commerce_live_data.lazy_builder:
+    class: Drupal\commerce_live_data\Render\LazyBuilder
+  Drupal\commerce_live_data\Render\LazyBuilder: '@commerce_live_data.lazy_builder'
+
+  cache_context.commerce_live_data_customer:
+    class: Drupal\commerce_live_data\Cache\Context\CustomerCacheContext
+    tags:
+      - { name: cache.context }
+
+  # Runs before Commerce's default resolver (-100). Raise or lower it with a
+  # service provider if another resolver must win.
+  commerce_live_data.price_resolver:
+    class: Drupal\commerce_live_data\Resolver\LivePriceResolver
+    tags:
+      - { name: commerce_price.price_resolver, priority: 500 }
+
+  commerce_live_data.price_preprocessor:
+    class: Drupal\commerce_live_data\OrderProcessor\LivePricePreprocessor
+    tags:
+      - { name: commerce_order.order_preprocessor, priority: 100 }
+
+  commerce_live_data.price_recorder:
+    class: Drupal\commerce_live_data\OrderProcessor\LivePriceRecorder
+    tags:
+      - { name: commerce_order.order_processor, priority: 1000 }
+
+  commerce_live_data.availability_checker:
+    class: Drupal\commerce_live_data\Availability\LiveAvailabilityChecker
+    tags:
+      - { name: commerce_order.availability_checker }
+
+  # The internal page cache ignores max-age; this keeps it from storing an
+  # anonymous page that renders live data inline.
+  commerce_live_data.page_cache_response_policy:
+    class: Drupal\commerce_live_data\PageCache\LiveDataResponsePolicy
+    public: false
+    tags:
+      - { name: page_cache_response_policy }
+
+  commerce_live_data.currency_checker:
+    class: Drupal\commerce_live_data\Availability\LiveCurrencyChecker
+    # Commerce Cart is optional: without it there is no cart to join.
+    arguments:
+      - '@commerce_live_data.provider_repository'
+      - '@commerce_live_data.currency_resolver'
+      - '@commerce_order.chain_order_type_resolver'
+      - '@?commerce_cart.cart_provider'
+    tags:
+      - { name: commerce_order.availability_checker }
+
+  commerce_live_data.endpoint_flood:
+    class: Drupal\commerce_live_data\Controller\EndpointFlood
+  Drupal\commerce_live_data\Controller\EndpointFlood: '@commerce_live_data.endpoint_flood'
+
+  commerce_live_data.checkout_guard:
+    class: Drupal\commerce_live_data\Checkout\CheckoutGuard
+  Drupal\commerce_live_data\Checkout\CheckoutGuard: '@commerce_live_data.checkout_guard'
+
+  commerce_live_data.order_placement_subscriber:
+    class: Drupal\commerce_live_data\EventSubscriber\OrderPlacementSubscriber
+    tags:
+      - { name: event_subscriber }
