@@ -105,8 +105,10 @@ final class LivePriceRecorder implements OrderProcessorInterface {
       if ($charged !== NULL) {
         $record['charged'] = $charged->getNumber();
         $record['charged_currency'] = $charged->getCurrencyCode();
-        if ($record['source'] === 'live' && $lookup->price !== NULL && !$charged->equals($lookup->price)) {
-          // A resolver ahead of this module's set the price.
+        if ($record['source'] === 'live' && $lookup->price !== NULL
+          && ($charged->getCurrencyCode() !== $lookup->price->getCurrencyCode() || !$charged->equals($lookup->price))) {
+          // A resolver ahead of this module's set the price (perhaps in
+          // another currency, which Price::equals() would throw on).
           $record['source'] = 'overridden';
         }
       }

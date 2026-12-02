@@ -188,6 +188,32 @@ final class FragmentCacheabilityTest extends LiveDataKernelTestBase {
   }
 
   /**
+   * Tests availability at numeric location codes, such as warehouse numbers.
+   */
+  public function testNumericLocationCodes(): void {
+    $customer = $this->createUser(['view live stock quantities'], 'dag', FALSE, ['mail' => 'dag@example.test']);
+    $variation = $this->createVariation('FR-9', '25.00');
+    $this->createAvailabilityProvider([['FR-9', '10', '3'], ['FR-9', '20', '2']]);
+    $token = FragmentToken::availability((int) $variation->id(), 'quantity', TRUE, TRUE, 0, 0);
+    $builder = $this->container->get('commerce_live_data.fragment_builder');
+
+    // No locations defined: every reported code counts.
+    $html = $this->renderFragment($builder->build($variation, $token, $customer, $this->store));
+    $this->assertStringContainsString('commerce-live-data-availability--in-stock', $html);
+    $this->assertStringContainsString('5 available in total', $html);
+    $this->assertStringNotContainsString('Out of stock.', $html);
+
+    // Locations defined by their numeric codes.
+    Location::create(['id' => 'warehouse_10', 'label' => 'Warehouse 10', 'code' => '10'])->save();
+    $this->newRequest();
+    $build = $builder->build($variation, $token, $customer, $this->store);
+    $html = $this->renderFragment($build);
+    $this->assertStringContainsString('commerce-live-data-availability--in-stock', $html);
+    $this->assertStringContainsString('3 available in total', $html);
+    $this->assertSame('3', $build['#live_data']['total']);
+  }
+
+  /**
    * Tests availability when the provider fails and when no locations exist.
    */
   public function testAvailabilityStates(): void {

@@ -35,6 +35,18 @@ parameters:
       message: '#Drupal\\commerce_stock_local\\#'
       path: tests/src/Kernel/LocationRepositoryTest.php
       reportUnmatched: false
+    # Organizations exist from Commerce 4. On Commerce 3 the interface is
+    # unknown to the analysis, and the test that needs it skips itself.
+    -
+      identifier: argument.type
+      message: '#OrganizationInterface#'
+      path: tests/src/Kernel/OrganizationPricingTest.php
+      reportUnmatched: false
+    -
+      identifier: phpunit.mockMethod
+      message: '#OrganizationInterface#'
+      path: tests/src/Kernel/OrganizationPricingTest.php
+      reportUnmatched: false
     # The tagged price resolvers are an iterator of PriceResolverInterface
     # services; a constructor docblock for one promoted parameter would
     # oblige documenting every other.

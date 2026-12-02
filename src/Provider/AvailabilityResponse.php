@@ -90,7 +90,8 @@ final class AvailabilityResponse {
   public function total(?array $codes = NULL): string {
     $total = '0';
     foreach ($this->quantities as $code => $quantity) {
-      if ($codes === NULL || in_array($code, $codes, TRUE)) {
+      // PHP keeps a numeric code such as "10" as the integer key 10.
+      if ($codes === NULL || in_array((string) $code, $codes, TRUE)) {
         $total = Calculator::add($total, $quantity);
       }
     }

@@ -11,6 +11,7 @@ use Drupal\commerce_live_data_test\CallRecorder;
 use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_order\Entity\OrderItemInterface;
 use Drupal\commerce_order\OrderItemStorageInterface;
+use Drupal\commerce_price\Calculator;
 use Drupal\commerce_product\Entity\ProductVariationInterface;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -50,6 +51,62 @@ final class AvailabilityEnforcementTest extends LiveDataKernelTestBase {
     $provider->setEnforcesAvailability(FALSE)->save();
     $this->newRequest();
     $this->assertTrue($manager->check($this->orderItem($variation, '1000'), $context)->isNeutral());
+  }
+
+  /**
+   * Tests enforcement with numeric location codes (warehouse numbers).
+   *
+   * A customer asking for what the configured locations hold must not be
+   * told the item is out of stock (and have it removed from the cart)
+   * because the codes are numbers.
+   */
+  public function testNumericLocationCodes(): void {
+    $customer = $this->createCustomer('ivo');
+    $variation = $this->createVariation('EN-8', '10.00');
+    Location::create(['id' => 'warehouse_10', 'label' => 'Warehouse 10', 'code' => '10'])->save();
+    Location::create(['id' => 'warehouse_20', 'label' => 'Warehouse 20', 'code' => '20'])->save();
+    $this->createAvailabilityProvider([['EN-8', '10', '3'], ['EN-8', '20', '2'], ['EN-8', '30', '50']], ['enforce' => TRUE]);
+    $manager = $this->container->get('commerce_order.availability_manager');
+    $context = new Context($customer, $this->store);
+
+    $this->assertTrue($manager->check($this->orderItem($variation, '5'), $context)->isNeutral(), 'Five are held at the configured warehouses.');
+    $result = $manager->check($this->orderItem($variation, '6'), $context);
+    $this->assertTrue($result->isUnavailable());
+    $this->assertStringContainsString('Only 5 of', (string) $result->getReason());
+  }
+
+  /**
+   * Tests that two lines of the same item cannot oversell together.
+   *
+   * Lines are not combined when the add to cart form says so, or when they
+   * differ in another field: ten in stock must not sell as six plus six.
+   */
+  public function testSeparateLinesOfOneItemShareTheStock(): void {
+    $customer = $this->createCustomer('jon');
+    $variation = $this->createVariation('EN-9', '10.00');
+    $this->createAvailabilityProvider([['EN-9', 'N1', '10']], ['enforce' => TRUE]);
+    $cart = $this->cartProvider->createCart('default', $this->store, $customer);
+    $this->cartManager->addEntity($cart, $variation, '6', FALSE);
+    $this->newRequest();
+    $this->cartManager->addEntity($cart, $variation, '6', FALSE);
+    $this->newRequest();
+    $cart = $this->container->get('entity_type.manager')->getStorage('commerce_order')->loadUnchanged((string) $cart->id());
+    $this->assertInstanceOf(OrderInterface::class, $cart);
+    $total = '0';
+    foreach ($cart->getItems() as $item) {
+      $total = Calculator::add($total, (string) $item->getQuantity());
+    }
+    $this->assertLessThanOrEqual(10, (int) $total, 'The cart holds no more than the provider has.');
+    $this->assertCount(1, $cart->getItems(), 'The first line keeps its quantity.');
+
+    // Within the stock, separate lines are fine.
+    $this->newRequest();
+    $order_item = $cart->getItems()[0];
+    $this->cartManager->addEntity($cart, $variation, '4', FALSE);
+    $cart = $this->container->get('entity_type.manager')->getStorage('commerce_order')->loadUnchanged((string) $cart->id());
+    $this->assertInstanceOf(OrderInterface::class, $cart);
+    $this->assertCount(2, $cart->getItems());
+    $this->assertSame((string) $order_item->id(), (string) $cart->getItems()[0]->id());
   }
 
   /**

@@ -83,7 +83,23 @@ final class LiveAvailabilityChecker implements AvailabilityCheckerInterface {
     }
     $available = $response->total($locations === [] ? NULL : array_map('strval', array_keys($quantities)));
     $requested = (string) $order_item->getQuantity();
-    if (!is_numeric($requested) || Calculator::compare($available, $requested) >= 0) {
+    if (!is_numeric($requested)) {
+      return AvailabilityResult::neutral();
+    }
+    // Lines of the same item ahead of this one in the order (not combined
+    // by the add to cart form, or differing in another field) take their
+    // share first, so separate lines cannot sell more than the stock.
+    foreach ($order_item->getOrder()?->getItems() ?? [] as $other) {
+      if ($other === $order_item || ($other->id() !== NULL && (string) $other->id() === (string) $order_item->id())) {
+        break;
+      }
+      $other_entity = $other->getPurchasedEntity();
+      $other_quantity = (string) $other->getQuantity();
+      if ($other_entity !== NULL && $other_entity->getEntityTypeId() === $variation->getEntityTypeId() && (string) $other_entity->id() === (string) $variation->id() && is_numeric($other_quantity)) {
+        $requested = Calculator::add($requested, $other_quantity);
+      }
+    }
+    if (Calculator::compare($available, $requested) >= 0) {
       return AvailabilityResult::neutral();
     }
     if (Calculator::compare($available, '0') <= 0) {

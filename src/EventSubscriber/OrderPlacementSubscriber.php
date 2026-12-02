@@ -11,6 +11,7 @@ use Drupal\commerce_live_data\OrganizationResolver;
 use Drupal\commerce_live_data\ProviderRepository;
 use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_order\Entity\OrderItemInterface;
+use Drupal\commerce_price\Price;
 use Drupal\commerce_product\Entity\ProductVariationInterface;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\state_machine\Event\WorkflowTransitionEvent;
@@ -143,9 +144,15 @@ final class OrderPlacementSubscriber implements EventSubscriberInterface {
       assert($order_item instanceof OrderItemInterface);
       $lookup = $this->prices->lookup($variation, (string) $order_item->getQuantity(), $customer, $store, LookupPurpose::Transaction, $organization);
       $charged = $order_item->getUnitPrice();
+      // The live price recorded for the line, not the price charged: a line
+      // another resolver priced ("overridden") differs from the live price
+      // by design, and only a move of the live price itself is a change.
+      $recorded = isset($record['amount'], $record['currency']) && is_numeric($record['amount']) && preg_match('/^[A-Z]{3}$/', (string) $record['currency'])
+        ? new Price((string) $record['amount'], (string) $record['currency'])
+        : $charged;
       $context = ['@order' => $order->id(), '@sku' => (string) $variation->getSku()];
-      if ($lookup->status === LookupStatus::Found && $lookup->price !== NULL && $charged !== NULL) {
-        if ($lookup->price->equals($charged)) {
+      if ($lookup->status === LookupStatus::Found && $lookup->price !== NULL && $charged !== NULL && $recorded !== NULL) {
+        if ($lookup->price->getCurrencyCode() === $recorded->getCurrencyCode() && $lookup->price->equals($recorded)) {
           $counts['validated']++;
           $record['fetched'] = $now;
         }

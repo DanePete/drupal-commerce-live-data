@@ -90,6 +90,20 @@ final class ValueObjectsTest extends UnitTestCase {
   }
 
   /**
+   * Tests totals over numeric location codes, such as warehouse numbers.
+   *
+   * PHP turns the array key "10" into the integer 10; a total over the codes
+   * "10" and "20" must still count them (Commerce Stock location IDs and
+   * many ERP warehouse numbers are numeric).
+   */
+  public function testTotalsWithNumericCodes(): void {
+    $response = new AvailabilityResponse(TRUE, ['10' => '3', '20' => '2', 'N1' => '4', '007' => '1']);
+    $this->assertSame('5', $response->total(['10', '20']));
+    $this->assertSame('1', $response->total(['007']));
+    $this->assertSame('10', $response->total(['10', '20', 'N1', '007']));
+  }
+
+  /**
    * Tests that a location code must be sane.
    */
   public function testInvalidLocationCode(): void {

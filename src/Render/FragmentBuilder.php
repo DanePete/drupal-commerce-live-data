@@ -206,7 +206,8 @@ final class FragmentBuilder {
       return $build;
     }
 
-    $lookup = $this->prices->lookup($variation, '1', $account, $store, LookupPurpose::Display, $this->organizations->current());
+    $organization = $this->organizations->current();
+    $lookup = $this->prices->lookup($variation, '1', $account, $store, LookupPurpose::Display, $organization);
     if ($this->otherResolversFirst()) {
       // A price list or other resolver ahead of this module's may price per
       // user; this fragment cannot know its cacheability (Commerce 3
@@ -234,10 +235,18 @@ final class FragmentBuilder {
 
     // Show what the cart would charge: the whole resolver chain, asked as a
     // display so the live answer just looked up is reused.
-    $context = new Context($account, $store, NULL, [
+    // On Commerce 4 the context carries the organization being priced, as the
+    // cart's does; without it the resolver would price the user alone.
+    // Commerce 3's Context takes no organization, and there is none there.
+    $data = [
       'field_name' => 'price',
       LivePriceResolver::CONTEXT_PURPOSE => LookupPurpose::Display->value,
-    ]);
+    ];
+    $arguments = [$account, $store, NULL, $data];
+    if ($organization !== NULL) {
+      $arguments[] = $organization;
+    }
+    $context = new Context(...$arguments);
     $resolved = $this->chainPriceResolver->resolve($variation, '1', $context);
     $resolved = $resolved instanceof Price ? $resolved : $catalog;
     $build['#price'] = $resolved ? $this->formatPrice($resolved, $token) : NULL;
