@@ -26,4 +26,12 @@
 
 .commerce-live-data-status__table-wrapper {
   overflow-x: auto;
+  max-width: 100%;
+}
+
+/* Words such as "seconds" and "endpoint" are not broken with hyphens the
+   browser adds (the admin theme turns hyphenation on for tables). */
+.commerce-live-data-status__table-wrapper th,
+.commerce-live-data-status__table-wrapper td {
+  hyphens: manual;
 }

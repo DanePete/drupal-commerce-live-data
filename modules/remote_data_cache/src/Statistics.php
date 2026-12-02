@@ -187,7 +187,8 @@ final class Statistics implements DestructableInterface {
    * @return array<string, int|float|null>
    *   The counters, plus "hit_rate" (0-1 or NULL), "latency_avg",
    *   "latency_p50" and "latency_p95" (milliseconds or NULL; the percentiles
-   *   are the upper bound of the histogram bucket they fall in).
+   *   are the upper bound of the histogram bucket they fall in, never more
+   *   than the slowest call).
    */
   public function getSummary(string $state_key, int $since): array {
     $columns = array_merge(self::METRICS, ['latency_sum'], array_values(self::LATENCY_BUCKETS), ['lat_slow']);
@@ -259,8 +260,8 @@ final class Statistics implements DestructableInterface {
    *   The percentile, as a fraction (0.95 for p95).
    *
    * @return int|null
-   *   The bucket's upper bound in milliseconds, the observed maximum for the
-   *   open-ended bucket, or NULL without data.
+   *   The bucket's upper bound in milliseconds, or the observed maximum when
+   *   that is lower (and for the open-ended bucket), or NULL without data.
    */
   public function percentile(array $totals, float $fraction): ?int {
     $count = 0;
@@ -272,14 +273,17 @@ final class Statistics implements DestructableInterface {
       return NULL;
     }
     $target = (int) ceil($count * $fraction);
+    $max = isset($totals['latency_max']) ? (int) $totals['latency_max'] : NULL;
     $seen = 0;
     foreach (self::LATENCY_BUCKETS as $bound => $column) {
       $seen += (int) ($totals[$column] ?? 0);
       if ($seen >= $target) {
-        return $bound;
+        // A bucket's bound is only an upper bound: no call was slower than
+        // the slowest one observed (0 when every call took under 1 ms).
+        return $max === NULL ? $bound : min($bound, $max);
       }
     }
-    return (int) ($totals['latency_max'] ?? 0);
+    return (int) $max;
   }
 
   /**

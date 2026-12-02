@@ -51,7 +51,8 @@ final class StatisticsTest extends LiveDataKernelTestBase {
     $this->assertSame(0, $summary['timeouts']);
     $this->assertSame(1, $summary['fallbacks']);
     $this->assertSame(0.4, $summary['hit_rate']);
-    $this->assertSame(100, $summary['latency_p95'], 'Fast local calls fall in the first bucket.');
+    $this->assertLessThanOrEqual(100, $summary['latency_p95'], 'Fast local calls fall in the first bucket.');
+    $this->assertLessThanOrEqual($summary['latency_max'], $summary['latency_p95'], 'No percentile is above the slowest call.');
   }
 
   /**
@@ -84,6 +85,18 @@ final class StatisticsTest extends LiveDataKernelTestBase {
     $this->assertSame(4200, $summary['latency_p95'], 'The open-ended bucket reports the maximum.');
     $this->assertSame(4200, $summary['latency_max']);
     $this->assertSame(1002, $summary['latency_avg']);
+
+    // Percentiles never exceed the slowest call, even inside one bucket.
+    $fast = $this->createPriceProvider([], ['id' => 'erp_fast', 'label' => 'Fast ERP']);
+    foreach ([3, 9] as $milliseconds) {
+      $statistics->recordLatency($fast, $milliseconds);
+    }
+    $statistics->increment($fast, 'calls', 2);
+    $statistics->flush();
+    $quick = $statistics->getSummary($fast->getSourceKey(), self::START - 1);
+    $this->assertSame(9, $quick['latency_max']);
+    $this->assertSame(9, $quick['latency_p50'], 'Two calls of 3 and 9 ms: the median bound is the slowest call, not the bucket\'s 100 ms.');
+    $this->assertSame(9, $quick['latency_p95']);
 
     // A second flush in the same hour adds up, and keeps the larger maximum.
     $statistics->recordLatency($provider, 50);
