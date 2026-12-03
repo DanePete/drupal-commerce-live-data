@@ -69,6 +69,13 @@ final class LivePriceManager {
   protected const int MEMO_MAX_AGE = 10;
 
   /**
+   * The most digits a price may have before the decimal point.
+   *
+   * Commerce stores prices as numeric(19, 6): 13 digits, then 6 decimals.
+   */
+  protected const int MAX_INTEGER_DIGITS = 13;
+
+  /**
    * Display lookups made in this process, keyed by cache ID.
    *
    * @var array<string, array{lookup: \Drupal\commerce_live_data\Lookup\PriceLookup, at: int}>
@@ -629,14 +636,24 @@ final class LivePriceManager {
           $this->logger->warning('Live price provider %provider returned a negative price for SKU @sku; the item is treated as unpriced.', $context);
           continue;
         }
-        if ($sign === 0 && !$provider->allowsZeroPrice()) {
+        if ($provider->roundsPrices()) {
+          // Rounded before the zero check: 0.004 USD is charged as 0.00.
+          $price = $this->rounder->round($price);
+          $response = PriceResponse::found($price);
+        }
+        if (!preg_match('/^0*\d{1,' . self::MAX_INTEGER_DIGITS . '}(\.\d+)?$/', $price->getNumber())) {
+          // An order item cannot store it (or, in exponent notation, a
+          // database may read it as such): the cart's save would fail.
+          $this->logger->warning('Live price provider %provider returned a price for SKU @sku that is too large to charge or not a plain decimal number; the item is treated as unpriced.', $context);
+          continue;
+        }
+        if (!$provider->allowsZeroPrice() && Calculator::compare($price->getNumber(), '0') === 0) {
           // Many ERPs say 0 for "no contract price" or "call for price".
-          $this->logger->warning('Live price provider %provider returned a zero price for SKU @sku; it is treated as no price (allow zero prices for this provider if it sells free items).', $context);
+          $this->logger->warning($sign === 0
+            ? 'Live price provider %provider returned a zero price for SKU @sku; it is treated as no price (allow zero prices for this provider if it sells free items).'
+            : 'Live price provider %provider returned a price for SKU @sku that rounds to zero in @currency; it is treated as no price (allow zero prices for this provider if it sells free items, or turn off rounding).', $context);
           $response = PriceResponse::notFound();
           $price = NULL;
-        }
-        elseif ($provider->roundsPrices()) {
-          $response = PriceResponse::found($this->rounder->round($price));
         }
       }
       if ($price === NULL) {

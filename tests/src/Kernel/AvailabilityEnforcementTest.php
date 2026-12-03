@@ -7,6 +7,9 @@ namespace Drupal\Tests\commerce_live_data\Kernel;
 use Drupal\commerce\Context;
 use Drupal\commerce_live_data\Availability\LiveAvailabilityChecker;
 use Drupal\commerce_live_data\Entity\Location;
+use Drupal\commerce_live_data\Event\LiveDataEvents;
+use Drupal\commerce_live_data\Event\LocationsEvent;
+use Drupal\commerce_live_data\LocationRepository;
 use Drupal\commerce_live_data_test\CallRecorder;
 use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_order\Entity\OrderItemInterface;
@@ -238,6 +241,49 @@ final class AvailabilityEnforcementTest extends LiveDataKernelTestBase {
     $cart = $this->container->get('entity_type.manager')->getStorage('commerce_order')->loadUnchanged((string) $cart->id());
     $this->assertInstanceOf(OrderInterface::class, $cart);
     $this->assertCount(1, $cart->getItems());
+  }
+
+  /**
+   * Tests stock when a LOCATIONS subscriber narrows a customer's locations.
+   *
+   * A customer may buy only from their own branch. An answer that lists other
+   * branches but not theirs means none for them: not "unknown" (which never
+   * blocks), and not a code mismatch for the status page, since every code
+   * in it is a known location. A filter that leaves the customer no location
+   * must not widen to every code the provider sent.
+   */
+  public function testCustomerLocationFilter(): void {
+    $customer = $this->createCustomer('kai');
+    $variation = $this->createVariation('EN-10', '10.00');
+    Location::create(['id' => 'north', 'label' => 'North', 'code' => 'N1'])->save();
+    Location::create(['id' => 'south', 'label' => 'South', 'code' => 'S1'])->save();
+    Location::create(['id' => 'branch', 'label' => 'Branch', 'code' => 'B1'])->save();
+    $this->createAvailabilityProvider([['EN-10', 'N1', '12'], ['EN-10', 'S1', '3']], ['enforce' => TRUE]);
+    $allowed = ['B1'];
+    $this->container->get('event_dispatcher')->addListener(LiveDataEvents::LOCATIONS, static function (LocationsEvent $event) use (&$allowed): void {
+      $event->setLocations(array_filter($event->getLocations(), static fn ($location): bool => in_array($location->code, $allowed, TRUE)));
+    });
+    $manager = $this->container->get('commerce_order.availability_manager');
+    $context = new Context($customer, $this->store);
+    $fragments = $this->container->get('commerce_live_data.fragment_builder');
+
+    $this->assertTrue($manager->check($this->orderItem($variation, '1'), $context)->isUnavailable(), 'The branch has none.');
+    $this->assertSame('out_of_stock', $fragments->data($variation, $customer, $this->store)[0]['availability']['status']);
+    $this->assertSame([], \Drupal::keyValue(LocationRepository::MISMATCH_COLLECTION)->getAll(), 'Known codes are no mismatch.');
+
+    // The customer's own branch counts, the others do not.
+    $allowed = ['S1'];
+    $this->newRequest();
+    $this->assertTrue($manager->check($this->orderItem($variation, '3'), $context)->isNeutral());
+    $this->assertTrue($manager->check($this->orderItem($variation, '4'), $context)->isUnavailable());
+
+    // No location left for the customer: nothing is counted or shown.
+    $allowed = [];
+    $this->newRequest();
+    $this->assertTrue($manager->check($this->orderItem($variation, '1'), $context)->isUnavailable());
+    $data = $fragments->data($variation, $customer, $this->store)[0]['availability'];
+    $this->assertSame('out_of_stock', $data['status']);
+    $this->assertSame([], $data['locations'], 'No other branch is shown.');
   }
 
   /**

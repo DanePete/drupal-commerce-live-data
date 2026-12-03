@@ -81,7 +81,8 @@ final class LiveAvailabilityChecker implements AvailabilityCheckerInterface {
       // The provider's codes match no location: unknown, never "none".
       return AvailabilityResult::neutral();
     }
-    $available = $response->total($locations === [] ? NULL : array_map('strval', array_keys($quantities)));
+    // Only the allowed codes count; with no locations defined, that is all.
+    $available = $response->total(array_map('strval', array_keys($quantities)));
     $requested = (string) $order_item->getQuantity();
     if (!is_numeric($requested)) {
       return AvailabilityResult::neutral();

@@ -17,6 +17,7 @@ use Drupal\commerce_order\Entity\Order;
 use Drupal\commerce_order\Entity\OrderInterface;
 use Drupal\commerce_order\Entity\OrderItemInterface;
 use Drupal\commerce_order\OrderItemStorageInterface;
+use Drupal\commerce_price\Calculator;
 use Drupal\commerce_price\Price;
 use Drupal\commerce_product\Entity\ProductVariationInterface;
 use Drupal\user\UserInterface;
@@ -285,6 +286,41 @@ final class TransactionPricingTest extends LiveDataKernelTestBase {
     ]);
     $order->save();
     $this->assertEquals(new Price('3.00', 'USD'), $this->reloadOrder($order)->getItems()[0]->getUnitPrice());
+    $this->assertSame([], CallRecorder::calls('price'));
+  }
+
+  /**
+   * Tests that staff overriding a live-priced line is recorded as such.
+   *
+   * The line was priced live, then given a unit price by hand. It must not
+   * go on counting as "priced live" with the provider's amount as charged.
+   */
+  public function testManualOverrideOfLivePricedLineIsRecorded(): void {
+    $variation = $this->createVariation('NW-701', '10.00');
+    $this->createPriceProvider([['NW-701', '7.00']]);
+    $cart = $this->cartProvider->createCart('default', $this->store, $this->customer);
+    $this->cartManager->addEntity($cart, $variation, '1');
+    $item = $this->reloadOrder($cart)->getItems()[0];
+    $this->assertSame('live', $item->getData(LivePriceManager::ORDER_ITEM_DATA_KEY)['source']);
+
+    $item->setUnitPrice(new Price('3.00', 'USD'), TRUE);
+    $item->save();
+    $this->refresh($cart);
+    $order = $this->reloadOrder($cart);
+    $record = $order->getItems()[0]->getData(LivePriceManager::ORDER_ITEM_DATA_KEY);
+    $this->assertSame('overridden', $record['source']);
+    $this->assertSame('3', Calculator::trim((string) $record['charged']));
+
+    // Placed long after: a price set by hand is not checked with the provider.
+    $this->advanceTime(3600);
+    $this->newRequest();
+    CallRecorder::reset();
+    $order->getState()->applyTransitionById('place');
+    $order->save();
+    $data = $this->reloadOrder($cart)->getData(OrderPlacementSubscriber::ORDER_DATA_KEY);
+    $this->assertSame(1, $data['price_sources']['overridden']);
+    $this->assertSame(0, $data['price_sources']['live']);
+    $this->assertArrayNotHasKey('price_validation', $data);
     $this->assertSame([], CallRecorder::calls('price'));
   }
 

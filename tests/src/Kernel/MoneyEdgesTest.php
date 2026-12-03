@@ -173,6 +173,43 @@ final class MoneyEdgesTest extends LiveDataKernelTestBase {
   }
 
   /**
+   * H2: a positive price that rounds to zero is a zero price.
+   *
+   * 0.004 USD is 0.00 once rounded to the currency. With zero prices not
+   * allowed, the line must keep the catalog price, not be given away.
+   */
+  public function testPriceRoundingToZeroIsRejected(): void {
+    $variation = $this->createVariation('ME-3B', '60.00');
+    $this->httpPriceProvider();
+    $this->mock->append($this->json('{"items": [{"id": "' . $variation->id() . '", "found": true, "amount": "0.004", "currency": "USD"}]}'));
+    $cart = $this->cartProvider->createCart('default', $this->store, $this->customer);
+    $this->cartManager->addEntity($cart, $variation, '3');
+    $order = $this->reloadOrder($cart);
+    $this->assertEquals(new Price('60.00', 'USD'), $order->getItems()[0]->getUnitPrice());
+    $this->assertSame('not_found', $order->getItems()[0]->getData(LivePriceManager::ORDER_ITEM_DATA_KEY)['source']);
+    $this->assertLogged('rounds to zero');
+  }
+
+  /**
+   * H2: a price too large for an order item is never charged.
+   *
+   * Commerce stores prices with 13 digits before the decimal point. A larger
+   * answer (a sentinel, an amount in the wrong unit) would fail the cart's
+   * save on MySQL and PostgreSQL, and be charged as is on SQLite.
+   */
+  public function testOversizedPriceIsRejected(): void {
+    $variation = $this->createVariation('ME-3C', '60.00');
+    $this->httpPriceProvider();
+    $this->mock->append($this->json('{"items": [{"id": "' . $variation->id() . '", "found": true, "amount": "12345678901234", "currency": "USD"}]}'));
+    $cart = $this->cartProvider->createCart('default', $this->store, $this->customer);
+    $this->cartManager->addEntity($cart, $variation, '1');
+    $order = $this->reloadOrder($cart);
+    $this->assertEquals(new Price('60.00', 'USD'), $order->getItems()[0]->getUnitPrice());
+    $this->assertSame('fallback', $order->getItems()[0]->getData(LivePriceManager::ORDER_ITEM_DATA_KEY)['source']);
+    $this->assertLogged('too large to charge');
+  }
+
+  /**
    * H2: a negative price is never charged.
    */
   public function testNegativePriceIsRejected(): void {

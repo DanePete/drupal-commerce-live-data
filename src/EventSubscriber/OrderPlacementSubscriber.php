@@ -122,7 +122,8 @@ final class OrderPlacementSubscriber implements EventSubscriberInterface {
     foreach ($order->getItems() as $order_item) {
       $variation = $order_item->getPurchasedEntity();
       $record = $order_item->getData(LivePriceManager::ORDER_ITEM_DATA_KEY);
-      $checkable = is_array($record) && in_array($record['source'] ?? NULL, ['live', 'kept', 'overridden'], TRUE);
+      // A price set by hand is the staff's decision, not the provider's.
+      $checkable = is_array($record) && in_array($record['source'] ?? NULL, ['live', 'kept', 'overridden'], TRUE) && empty($record['manual']);
       if (!$variation instanceof ProductVariationInterface || !$checkable) {
         continue;
       }

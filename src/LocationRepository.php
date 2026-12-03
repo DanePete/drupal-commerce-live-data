@@ -87,7 +87,8 @@ final class LocationRepository {
    * @param \Drupal\commerce_live_data\Provider\AvailabilityResponse $response
    *   The provider's answer.
    * @param array<string, \Drupal\commerce_live_data\LiveLocation> $locations
-   *   The customer's locations; empty means every reported code counts.
+   *   The customer's locations (getLocationsFor()). When the site has no
+   *   locations at all, every reported code counts.
    * @param string $provider_id
    *   The provider, for the mismatch record.
    *
@@ -95,18 +96,22 @@ final class LocationRepository {
    *   Quantities keyed by location code, or NULL when the provider reported
    *   codes and none is a known location: "unknown", never "none in stock".
    *   That is a mapping fault (an ERP code no location carries), so it is
-   *   recorded for the status page and logged.
+   *   recorded for the status page and logged. Known means one of the site's
+   *   locations, not only the customer's: an answer that lists other
+   *   branches but not the customer's own is none for that customer, and a
+   *   LOCATIONS subscriber that leaves a customer no location narrows the
+   *   list to nothing rather than widening it to every code.
    */
   public function allowedQuantities(AvailabilityResponse $response, array $locations, string $provider_id): ?array {
-    if ($locations === []) {
+    $known = $this->getLocations() + $locations;
+    if ($known === []) {
       return $response->quantities;
     }
-    $allowed = array_intersect_key($response->quantities, $locations);
-    if ($allowed === [] && $response->quantities !== []) {
+    if ($response->quantities !== [] && array_intersect_key($response->quantities, $known) === []) {
       $this->recordMismatch($provider_id, array_map('strval', array_keys($response->quantities)));
       return NULL;
     }
-    return $allowed;
+    return array_intersect_key($response->quantities, $locations);
   }
 
   /**

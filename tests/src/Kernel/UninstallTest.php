@@ -28,6 +28,9 @@ final class UninstallTest extends LiveDataKernelTestBase {
     $this->createAvailabilityProvider([['UN-1', 'N1', '1']]);
     Location::create(['id' => 'north', 'label' => 'North', 'code' => 'N1'])->save();
     $this->container->get('commerce_live_data.price_manager')->lookup($variation, '1', $customer, $this->store, LookupPurpose::Display);
+    $cid = $this->container->get('commerce_live_data.price_manager')->getLookupId($variation, '1', $customer, $this->store);
+    $this->assertNotNull($cid);
+    $this->assertNotFalse(\Drupal::cache('remote_data_cache')->get($cid), 'The answer is in the shared bin.');
     $this->container->get('remote_data_cache.circuit_breaker')->recordFailure($provider);
     $this->container->get('remote_data_cache.statistics')->flush();
     $schema = \Drupal::database()->schema();
@@ -46,6 +49,8 @@ final class UninstallTest extends LiveDataKernelTestBase {
     $sources = \Drupal::database()->select(Statistics::TABLE, 's')->fields('s', ['source'])->execute()?->fetchCol() ?: [];
     $this->assertSame(['crm:accounts'], $sources, "Only this module's counters are removed.");
     $this->assertSame(['crm:accounts'], array_keys(\Drupal::keyValue('remote_data_cache.circuit')->getAll()));
+    // Core flushes every cache bin on uninstall, the shared one included.
+    $this->assertFalse(\Drupal::cache('remote_data_cache')->get($cid), 'No answer is left in the shared bin.');
     $this->assertSame([], \Drupal::keyValue('remote_data_cache.health')->getAll());
     $this->assertSame([], \Drupal::configFactory()->listAll('commerce_live_data.'));
     $this->assertArrayNotHasKey('live_availability', \Drupal::service('entity_field.manager')->getBaseFieldDefinitions('commerce_product_variation'));

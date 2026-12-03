@@ -212,9 +212,10 @@ be charged old prices. Two checks close that gap:
   in your cart were updated", so the customer sees the new price before
   paying.
 - **At placement.** Any live price still older than the window is asked of
-  the provider again. The order keeps the price the customer saw (they may
-  already have paid it); a price that moved, or could not be checked, is
-  recorded on the order item and logged for staff.
+  the provider again (a unit price staff set by hand is not). The order
+  keeps the price the customer saw (they may already have paid it); a price
+  that moved, or could not be checked, is recorded on the order item and
+  logged for staff.
 
 Every placed order with live-priced lines gets order data
 `commerce_live_data`: how many lines came from each source, and the
@@ -376,7 +377,11 @@ hour per provider, and the status page and status report list the codes
 that matched nothing. Using Commerce Stock's Drupal IDs as codes also shows
 a warning. With no locations at all, every code the provider reports is
 shown under its code. A `LOCATIONS` event filters and orders the list per
-customer (for example the home branch first).
+customer (for example the home branch first). A filtered list is still an
+allowlist: an answer that lists other branches but not the customer's own
+means none for that customer, and a customer left with no location sees
+nothing in stock. Only codes that match none of the site's locations make
+an item unknown.
 
 ### SSRF guard
 
@@ -475,11 +480,13 @@ Rules:
   never read as "no price".
 - `amount` is a non-negative decimal string or number, in the currency
   asked for; a negative amount fails the call like any other malformed one.
-  A price in any other currency is refused and logged. A zero price is read
-  as "no price" and logged, unless the provider allows zero prices (for
-  genuinely free items). Prices are rounded to the currency's precision
-  unless the provider turns that off, so the line total is the unit price
-  the customer read times the quantity.
+  A price in any other currency, or with more than 13 digits before the
+  decimal point (more than an order item can store), is refused and logged.
+  A zero price is read as "no price" and logged, unless the provider allows
+  zero prices (for genuinely free items). Prices are rounded to the
+  currency's precision unless the provider turns that off, so the line total
+  is the unit price the customer read times the quantity; a price that
+  rounds to zero (0.004 in USD) counts as a zero price.
 - A found availability item must have a `locations` list; without one the
   call fails. Negative quantities are treated as zero. Codes must match
   your locations (see Locations); unknown codes make the item "unknown",

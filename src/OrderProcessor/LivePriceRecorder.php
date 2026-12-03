@@ -56,7 +56,22 @@ final class LivePriceRecorder implements OrderProcessorInterface {
     $fallbacks = [];
     foreach ($order->getItems() as $order_item) {
       $variation = $order_item->getPurchasedEntity();
-      if ($order_item->isUnitPriceOverridden() || !$variation instanceof ProductVariationInterface) {
+      if ($order_item->isUnitPriceOverridden()) {
+        $record = $order_item->getData(LivePriceManager::ORDER_ITEM_DATA_KEY);
+        $charged = $order_item->getUnitPrice();
+        if (is_array($record) && $charged !== NULL) {
+          // Priced by the provider once, then given a price by hand: the line
+          // no longer carries the provider's price, and must not count as
+          // live (or as a fallback that refuses checkout).
+          $record['source'] = 'overridden';
+          $record['manual'] = TRUE;
+          $record['charged'] = $charged->getNumber();
+          $record['charged_currency'] = $charged->getCurrencyCode();
+          $order_item->setData(LivePriceManager::ORDER_ITEM_DATA_KEY, $record);
+        }
+        continue;
+      }
+      if (!$variation instanceof ProductVariationInterface) {
         continue;
       }
       $quantity = (string) $order_item->getQuantity();

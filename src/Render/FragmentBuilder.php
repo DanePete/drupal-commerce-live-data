@@ -354,8 +354,9 @@ final class FragmentBuilder {
       $build['#message'] = $this->t('Availability is not known for this item.');
       return;
     }
-    if ($locations === []) {
-      // No locations defined: show every code the provider reported.
+    if ($locations === [] && $this->locations->getLocations() === []) {
+      // No locations defined: show every code the provider reported. (A
+      // customer filtered down to no location sees none.)
       $codes = array_keys($response->quantities);
       sort($codes);
       $labels = array_combine($codes, $codes);
