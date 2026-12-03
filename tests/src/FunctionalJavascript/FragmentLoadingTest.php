@@ -62,7 +62,7 @@ final class FragmentLoadingTest extends CommerceWebDriverTestBase {
     EntityFormDisplay::load('commerce_order_item.default.add_to_cart')
       ?->setComponent('purchased_entity', ['type' => 'commerce_product_variation_title'])
         ->save();
-    $this->drupalLogout();
+    $this->continueAsAnonymous();
     $this->customer = $this->drupalCreateUser(['view live stock quantities']);
     $this->product = $this->createLiveProduct('Widget', ['JS-1' => '40.00', 'JS-2' => '25.00']);
     $this->createFakePriceProvider([

@@ -74,7 +74,7 @@ final class CustomerFlowTest extends CommerceWebDriverTestBase {
       ?->setComponent('quantity', ['type' => 'commerce_quantity', 'weight' => 1])
         ->save();
 
-    $this->drupalLogout();
+    $this->continueAsAnonymous();
     $this->customer = $this->drupalCreateUser(['view live stock quantities']);
     $this->product = $this->createLiveProduct('Widget', ['CF-1' => '40.00']);
     CallRecorder::reset();

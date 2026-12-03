@@ -13,6 +13,7 @@ use Drupal\commerce_product\Entity\ProductInterface;
 use Drupal\commerce_product\Entity\ProductVariation;
 use Drupal\commerce_product\Entity\ProductVariationInterface;
 use Drupal\Core\Entity\Entity\EntityViewDisplay;
+use Drupal\Core\Url;
 
 /**
  * Builds a small made-up storefront with live providers.
@@ -142,6 +143,25 @@ trait LiveDataSetupTrait {
     ]);
     $provider->save();
     return $provider;
+  }
+
+  /**
+   * Continues the test as an anonymous visitor, without a logout round trip.
+   *
+   * Commerce's WebDriver base class signs in an administrator. Core's
+   * drupalLogout() presses the logout confirmation button and looks for the
+   * login form at once; in a real browser the click returns before the
+   * redirect has loaded, so on a busy machine it looked at the confirmation
+   * page and failed ("name" not found). Dropping the browser's cookies ends
+   * the session with nothing in flight, and the login page, loaded by a
+   * navigation that waits for the page, proves the visitor is anonymous.
+   */
+  protected function continueAsAnonymous(): void {
+    $this->getSession()->reset();
+    $this->drupalResetSession();
+    $this->drupalGet(Url::fromRoute('user.login'));
+    $this->assertSession()->fieldExists('name');
+    $this->assertSession()->fieldExists('pass');
   }
 
   /**

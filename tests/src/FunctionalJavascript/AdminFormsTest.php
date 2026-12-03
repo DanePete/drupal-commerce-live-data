@@ -52,7 +52,7 @@ final class AdminFormsTest extends CommerceWebDriverTestBase {
   protected function setUp(): void {
     parent::setUp();
     $this->placeBlock('system_messages_block');
-    $this->drupalLogout();
+    $this->continueAsAnonymous();
     $this->drupalLogin($this->drupalCreateUser([
       'administer commerce live data',
       'access administration pages',
