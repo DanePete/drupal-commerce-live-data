@@ -9,9 +9,14 @@ use Drupal\Component\Datetime\Time;
 /**
  * A clock tests can move, for TTLs, cooldowns and retention.
  *
- * Only the current time is faked; the request time stays real, which is
- * what cache backends compare expiry against. The module checks expiry
- * against the current time itself, so moving this clock is enough.
+ * The current time moves; the request time stays where the request
+ * started, as in a long-running process. Cache backends compare expiry with
+ * the request time, while the module checks expiry against the current time
+ * itself, so moving the current time is enough.
+ *
+ * Both are fixed by a test, never left to the real clock: cache entries
+ * expire from the faked current time, and a request time that stayed real
+ * would drop them all as soon as the real date passed the test's clock.
  */
 class TestTime extends Time {
 
@@ -19,6 +24,25 @@ class TestTime extends Time {
    * The faked Unix time, or NULL for the real clock.
    */
   public static ?int $now = NULL;
+
+  /**
+   * The faked request start time, or NULL for the real one.
+   */
+  public static ?int $requestTime = NULL;
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getRequestTime(): int {
+    return self::$requestTime ?? parent::getRequestTime();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getRequestMicroTime(): float {
+    return self::$requestTime !== NULL ? (float) self::$requestTime : parent::getRequestMicroTime();
+  }
 
   /**
    * {@inheritdoc}

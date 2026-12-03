@@ -50,8 +50,16 @@ abstract class LiveDataKernelTestBase extends CartKernelTestBase {
    * {@inheritdoc}
    */
   protected function setUp(): void {
-    parent::setUp();
+    // The whole test, installation included, runs at START, so that no cache
+    // item is written or invalidated by the real clock: the tests pass on any
+    // date, not only before START.
     TestTime::$now = self::START;
+    TestTime::$requestTime = self::START;
+    parent::setUp();
+    // The render cache works out expiry from the request's own REQUEST_TIME.
+    $request = $this->container->get('request_stack')->getMainRequest();
+    $request?->server->set('REQUEST_TIME', self::START);
+    $request?->server->set('REQUEST_TIME_FLOAT', (float) self::START);
     $this->installSchema('remote_data_cache', ['remote_data_cache_stats']);
     $this->installConfig(['remote_data_cache', 'commerce_live_data']);
     CallRecorder::reset();
@@ -62,6 +70,7 @@ abstract class LiveDataKernelTestBase extends CartKernelTestBase {
    */
   protected function tearDown(): void {
     TestTime::$now = NULL;
+    TestTime::$requestTime = NULL;
     parent::tearDown();
   }
 
